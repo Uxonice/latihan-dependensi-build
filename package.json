@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "latihan-dependensi-build",
   "version": "1.0.0",
   "description": "Proyek latihan standar pengelolaan dependensi dan reproducible build (Minggu 13 Standarisasi Coding)",
@@ -28,7 +28,7 @@
   "license": "MIT",
   "type": "commonjs",
   "dependencies": {
-    "express": "4.22.3"
+    "express": "^4.22.3"
   },
   "devDependencies": {
     "prettier": "3.10.3"
