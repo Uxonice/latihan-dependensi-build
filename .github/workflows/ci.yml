@@ -1,0 +1,119 @@
+name: CI - Dependency & Reproducible Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, Lint & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Reproducible install (npm ci)
+        run: npm ci
+
+      - name: Lint & manifest standard check
+        run: npm run lint
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Run deterministic build
+        run: npm run build
+
+      - name: Upload build artifact & SHA-256 checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-artifact
+          path: dist/
+          retention-days: 7
+
+  security-audit:
+    name: Security Audit (SCA)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Reproducible install (npm ci)
+        run: npm ci
+
+      - name: Run npm audit (fail on moderate or higher)
+        run: npm audit --audit-level=moderate
+
+  docker-build:
+    name: Multi-Stage Docker Build & Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build multi-stage Docker image
+        run: docker build -t latihan-dependensi-build:ci .
+
+      - name: Inspect built image size
+        run: docker images latihan-dependensi-build:ci
+
+      - name: Smoke test production container
+        run: |
+          docker run -d --name smoke-app -p 3000:3000 latihan-dependensi-build:ci
+          sleep 2
+          curl -sf http://127.0.0.1:3000/health
+          echo ""
+          docker rm -f smoke-app
+
+  reproducible-check:
+    name: Reproducible Build Check (SHA-256)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Run #1 - Clean npm ci & SHA-256 hash
+        run: |
+          rm -rf node_modules dist
+          npm ci
+          find node_modules -type f -exec sha256sum {} \; | sort > /tmp/hash1.txt
+          npm run build
+          cp dist/SHA256SUMS.txt /tmp/dist1.txt
+
+      - name: Run #2 - Clean npm ci & SHA-256 hash
+        run: |
+          rm -rf node_modules dist
+          npm ci
+          find node_modules -type f -exec sha256sum {} \; | sort > /tmp/hash2.txt
+          npm run build
+          cp dist/SHA256SUMS.txt /tmp/dist2.txt
+
+      - name: Compare checksums (must be IDENTIK)
+        run: |
+          diff -u /tmp/hash1.txt /tmp/hash2.txt
+          diff -u /tmp/dist1.txt /tmp/dist2.txt
+          echo "Total files verified in node_modules: $(wc -l < /tmp/hash1.txt)"
+          echo "REPRODUCIBLE CHECK: IDENTIK"

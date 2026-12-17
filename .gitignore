@@ -1,0 +1,16 @@
+# Dependencies (WAJIB commit package-lock.json, jangan di-ignore!)
+node_modules/
+
+# Environment variables (commit .env.example saja)
+.env
+.env.local
+
+# Build output & temporary artifacts
+dist/
+coverage/
+*.log
+hash1.txt
+hash2.txt
+SHA256SUMS.txt
+.DS_Store
+Thumbs.db

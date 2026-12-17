@@ -1,0 +1,36 @@
+{
+  "name": "latihan-dependensi-build",
+  "version": "1.0.0",
+  "description": "Proyek latihan standar pengelolaan dependensi dan reproducible build (Minggu 13 Standarisasi Coding)",
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=20.11.1"
+  },
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "start": "node dist/index.js",
+    "dev": "node src/index.js",
+    "lint": "prettier --check \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.js\" && node scripts/lint-check.js",
+    "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.js\"",
+    "test": "node --test tests/app.test.js",
+    "build": "node scripts/build.js",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "keywords": [
+    "standarisasi-coding",
+    "dependency-management",
+    "reproducible-build"
+  ],
+  "author": "Ahmad Naufal Yusriyan <gulingsate3@gmail.com>",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "4.22.3"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}
